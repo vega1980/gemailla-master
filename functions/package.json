@@ -26,5 +26,8 @@
     "protobufjs@7.6.5": true,
     "@google/genai@2.15.0": true,
     "@firebase/util@1.15.2": true
+  },
+  "overrides": {
+    "rimraf": "6.1.4"
   }
 }
