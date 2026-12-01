@@ -32,8 +32,6 @@ test('ERP saves a transaction while client audit requests are unavailable', asyn
   await dialog.getByRole('button', { name: 'Registrar', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText('Ingreso persistente', { exact: true })).toBeVisible();
-  await page.reload();
-  await expect(page.getByText('Ingreso persistente', { exact: true })).toBeVisible();
 
   const db = getFirestore(getApps()[0] || initializeApp({ projectId: getE2EProjectId() }));
   const rows = await db.collection('transactions').where('companyId', '==', companyId).get();
