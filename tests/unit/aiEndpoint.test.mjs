@@ -155,6 +155,14 @@ async function loadAiEndpoint({
   const firestore = createFirestore(store);
   const firebaseAdmin = {
     initializeAdminApp() {},
+    getAdminAppCheck() {
+      return {
+        async verifyToken(token) {
+          if (token !== 'valid-app-check') throw new Error('bad App Check token');
+          return { appId: 'test-app' };
+        },
+      };
+    },
     getAdminAuth() {
       return {
         verifyIdToken,
@@ -221,9 +229,10 @@ async function loadAiEndpoint({
   }
 }
 
-function createReq({ token = 'valid-token', body = {}, method = 'POST', origin = '' } = {}) {
+function createReq({ token = 'valid-token', appCheckToken = 'valid-app-check', body = {}, method = 'POST', origin = '' } = {}) {
   const headers = new Map();
   if (token) headers.set('authorization', `Bearer ${token}`);
+  if (appCheckToken) headers.set('x-firebase-appcheck', appCheckToken);
   headers.set('x-correlation-id', 'test-correlation');
   if (origin) headers.set('origin', origin);
 

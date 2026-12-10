@@ -121,9 +121,10 @@ function seedStore(overrides = {}) {
   });
 }
 
-function createReq({ token = 'valid-token', body = {}, method = 'POST' } = {}) {
+function createReq({ token = 'valid-token', appCheckToken = 'valid-app-check', body = {}, method = 'POST' } = {}) {
   const headers = new Map();
   if (token) headers.set('authorization', `Bearer ${token}`);
+  if (appCheckToken) headers.set('x-firebase-appcheck', appCheckToken);
   headers.set('x-correlation-id', 'corr-ai-handler');
   return {
     method,
@@ -198,6 +199,10 @@ function loadAiHandler({
     if (token !== 'valid-token') throw new Error('bad token');
     return { uid: 'owner-uid' };
   },
+  verifyAppCheckToken = async (token) => {
+    if (token !== 'valid-app-check') throw new Error('bad App Check token');
+    return { appId: 'test-app' };
+  },
   geminiImpl = async () => ({
     outputText: 'Gemini OK',
     provider: 'vertex-gemini',
@@ -211,6 +216,9 @@ function loadAiHandler({
   delete process.env.OPENAI_API_KEY;
   const firestore = createFirestore(store);
   const firebaseAdmin = {
+    getAdminAppCheck() {
+      return { verifyToken: verifyAppCheckToken };
+    },
     getAdminAuth() {
       return { verifyIdToken };
     },
@@ -243,6 +251,7 @@ function loadAiHandler({
   };
 
   try {
+    delete require.cache[require.resolve('../policies/appCheckPolicy')];
     delete require.cache[modulePath];
     return require(modulePath);
   } finally {
@@ -255,6 +264,55 @@ function collectDocs(store, collectionName) {
     .filter(([key]) => key.startsWith(`${collectionName}/`))
     .map(([, value]) => value);
 }
+
+test('aiHandler rejects missing, invalid and emulator App Check tokens in production before document access or model usage', async (t) => {
+  const previous = { emulator: process.env.FUNCTIONS_EMULATOR, project: process.env.GCLOUD_PROJECT };
+  delete process.env.FUNCTIONS_EMULATOR;
+  process.env.GCLOUD_PROJECT = 'gemailla-production-test';
+  t.after(() => {
+    for (const [name, value] of Object.entries({ FUNCTIONS_EMULATOR: previous.emulator, GCLOUD_PROJECT: previous.project })) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+
+  for (const appCheckToken of [null, 'invalid-app-check', 'firebase-emulator-app-check']) {
+    await t.test(String(appCheckToken), async () => {
+      const store = seedStore();
+      let documentReads = 0;
+      let modelCalls = 0;
+      const { aiHandler } = loadAiHandler({
+        store,
+        buildDocumentContext: async () => { documentReads += 1; return 'context'; },
+        geminiImpl: async () => { modelCalls += 1; throw new Error('must not call model'); },
+      });
+      const res = createRes();
+      await aiHandler(createReq({ appCheckToken, body: { companyId: 'validCompany', prompt: 'Hola', documentIds: ['validDoc'] } }), res);
+      assert.equal(res.statusCode, 401);
+      assert.match(res.payload.error, appCheckToken ? /App Check inválido/ : /App Check requerido/);
+      assert.equal(documentReads, 0);
+      assert.equal(modelCalls, 0);
+      assert.equal(collectDocs(store, 'aiUsage').length, 0);
+      assert.equal(collectDocs(store, 'aiRateLimits').length, 0);
+    });
+  }
+});
+
+test('aiHandler verifies the App Check token before reading authorized documents', async () => {
+  const events = [];
+  const { aiHandler } = loadAiHandler({
+    verifyAppCheckToken: async (token) => {
+      assert.equal(token, 'valid-app-check');
+      events.push('app-check');
+      return { appId: 'test-app' };
+    },
+    buildDocumentContext: async () => { events.push('documents'); return 'context'; },
+  });
+  const res = createRes();
+  await aiHandler(createReq({ body: { companyId: 'validCompany', prompt: 'Hola', documentIds: ['validDoc'] } }), res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(events, ['app-check', 'documents']);
+});
 
 test('aiHandler usa exclusivamente vertex-gemini y no consulta OPENAI_API_KEY', async () => {
   const store = seedStore();

@@ -2,6 +2,7 @@ const firebaseAdmin = require('../firebaseAdmin');
 const { FieldValue, Timestamp } = require('firebase-admin/firestore');
 require('../contracts/aiContracts');
 const { enforceAllowedOrigin, fail, getAllowedOrigins, handleCorsPolicy } = require('../policies/httpPolicy');
+const { verifyAppCheckRequest } = require('../policies/appCheckPolicy');
 const {
   evaluateCompanyEntitlement,
   isActiveCompanyEntitlement,
@@ -918,6 +919,7 @@ async function aiHandler(req, res) {
 
   try {
     user = await verifyFirebaseUser(req);
+    await verifyAppCheckRequest(req);
     const prompt = getPrompt(req.body);
     const responseJsonSchema = getResponseJsonSchema(req.body);
     authorization = await authorizeAiRequest({ user, body: req.body || {} });
