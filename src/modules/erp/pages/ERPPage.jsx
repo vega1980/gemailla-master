@@ -2,10 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { companyEntityQueryKey, useCompanyTransactions } from '@/lib/companyEntityQueries';
 import { useCompany } from '@/lib/companyContext';
-import { useAuth } from '@/app/providers/AuthProvider';
 import PageHeader from '@/components/shared/PageHeader';
 import EmptyState from '@/components/shared/EmptyState';
-import { logAction } from '@/lib/auditLogger';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { ArrowUpDown, Plus } from 'lucide-react';
@@ -36,7 +34,6 @@ function createEmptyTransactionForm() {
 
 export default function ERP() {
   const { activeCompany } = useCompany();
-  const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
@@ -50,21 +47,13 @@ export default function ERP() {
 
   const createMutation = useMutation({
     mutationFn: (data) => createTransaction(data, activeCompany.id),
-    onSuccess: async (transaction) => {
-      await logAction({
-        companyId: activeCompany.id,
-        userEmail: user.email,
-        userName: user.fullName,
-        action: 'transaction_create',
-        entityType: 'Transaction',
-        entityId: transaction.id,
-        details: `${formData.type}: $${formData.amount}`,
-      });
+    onSuccess: () => {
       invalidateTransactions();
       setShowForm(false);
       setFormData(createEmptyTransactionForm());
       toast({ title: 'Transacción registrada' });
     },
+    onError: (error) => toast({ title: 'No se pudo registrar la transacción', description: error.message, variant: 'destructive' }),
   });
 
   const deleteMutation = useMutation({

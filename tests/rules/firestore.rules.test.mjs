@@ -495,6 +495,27 @@ describe('Firestore security rules', () => {
     await assertAllowed(firestoreGet('transactions/protected-tx', director), 'director transaction read');
   });
 
+  it('rejects a forged transaction owner and writes to another company', async () => {
+    const transaction = {
+      companyId,
+      ownerUid: director.uid,
+      status: 'confirmed',
+      type: 'ingreso',
+      amount: 1000,
+      description: 'Ingreso de prueba',
+      date: '2026-01-01',
+      category: 'ventas',
+      paymentMethod: 'transferencia',
+    };
+
+    await assertDenied(firestoreSet('transactions/forged-owner', {
+      ...transaction, ownerUid: owner.uid,
+    }, director), 'transaction owner must match authenticated UID');
+    await assertDenied(firestoreSet('transactions/other-company', {
+      ...transaction, companyId: otherCompanyId,
+    }, director), 'transaction company must be writable by the actor');
+  });
+
   it('denies reads and writes from unauthenticated requests', async () => {
     await assertDenied(firestoreGet(`companies/${companyId}`, null), 'anonymous company read');
     await assertDenied(firestoreSet('documents/anonymous-doc', {
