@@ -33,7 +33,9 @@ No se modifica la política compartida ni se amplía su excepción para proyecto
 demo.
 
 Ambos trabajos nocturnos fijan Ubuntu 24.04, compatible con el Playwright
-instalado. El trabajo de navegador conserva informes, capturas y trazas
+instalado. También se fija `validate` de CI en Ubuntu 24.04: el ejecutor
+Ubuntu 26.04 se detenía con `Unable to locate package ripgrep` antes de
+ejecutar las comprobaciones de código. El trabajo de navegador conserva informes, capturas y trazas
 disponibles incluso si falla. Se añade una prueba contra la API de IA en
 emuladores con identidad real de prueba, sin llamar al proveedor del modelo.
 
