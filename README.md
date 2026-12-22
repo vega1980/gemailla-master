@@ -15,8 +15,8 @@ Repositorio maestro unificado de GEMAILLA AI: aplicación web estática React/Vi
 
 - Node.js >= 22 <23
 - npm
-- Firebase CLI
-- Java disponible si vas a ejecutar los emuladores de Firestore/Storage
+- Firebase CLI 16 (incluida en las dependencias de desarrollo)
+- Java 25 o superior si vas a ejecutar los emuladores de Firestore/Storage
 
 ## Estado del repositorio
 

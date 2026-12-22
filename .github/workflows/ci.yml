@@ -9,7 +9,7 @@ on:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       # Public Firebase client configuration. Repository variables may override
@@ -45,11 +45,11 @@ jobs:
       - name: Pin npm used by root and Functions
         run: npm install --global npm@11.4.2
 
-      - name: Set up Java 21 for Firebase emulators
+      - name: Set up Java 25 for Firebase emulators
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Install dependencies
         run: npm ci
@@ -163,11 +163,11 @@ jobs:
       - name: Pin npm used by root and Functions
         run: npm install --global npm@11.4.2
 
-      - name: Set up Java 21 for Firebase emulators
+      - name: Set up Java 25 for Firebase emulators
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Install dependencies
         run: npm ci
