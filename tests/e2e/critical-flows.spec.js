@@ -98,6 +98,7 @@ test.describe('flujos críticos multi-capa', () => {
 
     await page.route('**/api/ai', async (route) => {
       const body = route.request().postDataJSON();
+      expect(route.request().headers()['x-firebase-appcheck']).toBe('firebase-emulator-app-check');
       expect(body.companyId).toBe(primaryCompanyId);
       expect(body.documentIds).toContain(documentId);
       await route.fulfill({
